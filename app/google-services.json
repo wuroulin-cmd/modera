@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "516063711690",
+    "project_id": "modera-d1ce9",
+    "storage_bucket": "modera-d1ce9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:516063711690:android:f79d73285f3c7fe987bf33",
+        "android_client_info": {
+          "package_name": "com.example.modera"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCGHAjd1jC0_yq2JfddYNjHr4xTdoasLY0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
