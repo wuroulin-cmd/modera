@@ -12,14 +12,9 @@ interface UserRepository {
     suspend fun logout(): Result<Unit>
     suspend fun getCurrentUser(): User?
     fun isUserLoggedIn(): Flow<Boolean>
-
-    // User CRUD Operations
-    suspend fun createUser(user: User): Result<User>
     suspend fun getUserById(userId: String): Result<User>
     suspend fun updateUser(user: User): Result<User>
     suspend fun deleteUser(userId: String): Result<Unit>
-
-    // User Preferences
     suspend fun getUserPreferences(userId: String): Result<UserPreferences>
     suspend fun updateUserPreferences(userId: String, preferences: UserPreferences): Result<UserPreferences>
 

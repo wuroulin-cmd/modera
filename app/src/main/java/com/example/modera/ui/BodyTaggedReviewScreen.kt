@@ -3,6 +3,7 @@
 package com.example.modera.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,16 +29,8 @@ import com.example.modera.domain.BodyTaggedReview
 import com.example.modera.domain.ReviewFilters
 import com.example.modera.domain.getFitRatingText
 import com.example.modera.domain.getFitRatingColor
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.RateReview
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.foundation.BorderStroke
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.modera.ui.ReviewViewModel
-import androidx.compose.material.icons.filled.ThumbUp
-import androidx.compose.material.icons.filled.Edit
 
 @Composable
 fun BodyTaggedReviewScreen(
@@ -113,10 +106,10 @@ fun BodyTaggedReviewScreen(
                     onClick = { showFilters = true },
                     modifier = Modifier.size(40.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.FilterList,
-                        contentDescription = "Filter",
-                        tint = Color.Black
+                    Text(
+                        text = "⚙",
+                        fontSize = 18.sp,
+                        color = Color.Black
                     )
                 }
 
@@ -143,12 +136,12 @@ fun BodyTaggedReviewScreen(
             }
         }
 
-        // Active Filters Display - FIXED: Use filters.hasActiveFilters()
+        // Active Filters Display
         if (filters.hasActiveFilters()) {
             ActiveFiltersRow(
                 filters = filters,
-                onClearAll = { viewModel.updateFilters(ReviewFilters()) }
-
+                onClearAll = { viewModel.updateFilters(ReviewFilters()) },
+                onClearFilter = { newFilters -> viewModel.updateFilters(newFilters) }
             )
         }
 
@@ -169,15 +162,15 @@ fun BodyTaggedReviewScreen(
             if (filteredReviews.isEmpty()) {
                 item {
                     EmptyReviewsState(
-                        hasFilters = filters.hasActiveFilters(), // FIXED
-                        onClearFilters = { viewModel.updateFilters(ReviewFilters()) } // FIXED
+                        hasFilters = filters.hasActiveFilters(),
+                        onClearFilters = { viewModel.updateFilters(ReviewFilters()) }
                     )
                 }
             }
         }
     }
 
-    // Filter Dialog - CORRECTLY PLACED
+    // Filter Dialog
     if (showFilters) {
         ReviewFilterDialog(
             filters = uiState.filters,
@@ -358,7 +351,6 @@ private fun BodyTaggedReviewCard(
                 }
             }
 
-            // Photos
             if (review.photos.isNotEmpty()) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -372,11 +364,10 @@ private fun BodyTaggedReviewCard(
                                 .background(Color.Gray.copy(alpha = 0.1f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Image,
-                                contentDescription = null,
-                                tint = Color.Gray,
-                                modifier = Modifier.size(24.dp)
+                            Text(
+                                text = "📷",
+                                fontSize = 24.sp,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
@@ -460,11 +451,11 @@ private fun TagChip(text: String) {
     }
 }
 
-
 @Composable
 private fun ActiveFiltersRow(
     filters: ReviewFilters,
-    onClearAll: () -> Unit
+    onClearAll: () -> Unit,
+    onClearFilter: (ReviewFilters) -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -494,17 +485,17 @@ private fun ActiveFiltersRow(
                 })
             }
             if (filters.height != null) {
-                FilterChip(text = filters.height, onClick = {
+                FilterChip(text = filters.height!!, onClick = {
                     onClearFilter(filters.copy(height = null))
                 })
             }
             if (filters.bodyShape != null) {
-                FilterChip(text = filters.bodyShape, onClick = {
+                FilterChip(text = filters.bodyShape!!, onClick = {
                     onClearFilter(filters.copy(bodyShape = null))
                 })
             }
             if (filters.fitRating != null) {
-                FilterChip(text = getFitRatingText(filters.fitRating), onClick = {
+                FilterChip(text = getFitRatingText(filters.fitRating!!), onClick = {
                     onClearFilter(filters.copy(fitRating = null))
                 })
             }
@@ -751,6 +742,7 @@ private fun SimpleFilterChip(
         )
     }
 }
+
 @Composable
 private fun EmptyReviewsState(
     hasFilters: Boolean,
@@ -762,11 +754,10 @@ private fun EmptyReviewsState(
             .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(
-            imageVector = Icons.Default.Star, // Changed from RateReview to Star
-            contentDescription = null,
-            tint = Color.Gray,
-            modifier = Modifier.size(48.dp)
+        Text(
+            text = "⭐",
+            fontSize = 48.sp,
+            textAlign = TextAlign.Center
         )
 
         Spacer(modifier = Modifier.height(16.dp))

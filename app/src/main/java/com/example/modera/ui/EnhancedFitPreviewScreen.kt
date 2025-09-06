@@ -350,9 +350,9 @@ private fun FitPreviewTab(
             ),
             shape = RoundedCornerShape(8.dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.CameraAlt,
-                contentDescription = null,
+            Text(
+                text = "📸",
+                fontSize = 18.sp,
                 modifier = Modifier.padding(end = 8.dp)
             )
             Text(
@@ -503,11 +503,10 @@ private fun CommunityTryOnCard(
 
                             if (tryOn.isVerified) {
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Icon(
-                                    imageVector = Icons.Default.Verified,
-                                    contentDescription = "Verified",
-                                    tint = Color(0xFF2196F3),
-                                    modifier = Modifier.size(16.dp)
+                                Text(
+                                    text = "✓",
+                                    fontSize = 18.sp,
+                                    modifier = Modifier.padding(end = 8.dp)
                                 )
                             }
                         }
@@ -541,11 +540,10 @@ private fun CommunityTryOnCard(
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Image,
-                        contentDescription = null,
-                        tint = Color.Gray,
-                        modifier = Modifier.size(40.dp)
+                    Text(
+                        text = "□",
+                        fontSize = 18.sp,
+                        modifier = Modifier.padding(end = 8.dp)
                     )
                     Text(
                         text = "Try-on Photo",
@@ -634,11 +632,10 @@ private fun EmptyTryOnsState(filterByBodyType: Boolean) {
             .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(
-            imageVector = Icons.Default.Group,
-            contentDescription = null,
-            tint = Color.Gray,
-            modifier = Modifier.size(48.dp)
+        Text(
+            text = "\uD83D\uDC64",
+            fontSize = 18.sp,
+            modifier = Modifier.padding(end = 8.dp)
         )
 
         Spacer(modifier = Modifier.height(16.dp))

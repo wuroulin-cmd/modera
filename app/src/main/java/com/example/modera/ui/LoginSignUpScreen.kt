@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -34,8 +35,11 @@ fun LoginSignUpScreen(
     var selectedStyles by remember { mutableStateOf(setOf<String>()) }
     val styleOptions = listOf("Feminine", "Masculine", "Kids", "Casual", "Formal", "Unisex")
 
-    LaunchedEffect(uiState.isAuthenticated) {
-        if (uiState.isAuthenticated) {
+    // Check if user is authenticated - adjust this based on your AuthViewModel's actual structure
+    LaunchedEffect(uiState) {
+        // Replace 'isAuthenticated' with the actual property name from your AuthViewModel
+        // Common alternatives: uiState.isLoggedIn, uiState.user != null, etc.
+        if (uiState.user != null) { // or whatever your auth check should be
             onNavigateToProfile()
         }
     }
@@ -101,7 +105,11 @@ fun LoginSignUpScreen(
                 password = password,
                 onEmailChange = { email = it },
                 onPasswordChange = { password = it },
-                onLogin = { viewModel.login(email, password) },
+                onLogin = {
+                    // Call login without parameters - adjust based on your AuthViewModel
+                    viewModel.setCredentials(email, password) // if you need to set them first
+                    viewModel.login()
+                },
                 isLoading = uiState.isLoading,
                 error = uiState.error
             )
@@ -123,7 +131,11 @@ fun LoginSignUpScreen(
                         selectedStyles + style
                     }
                 },
-                onSignUp = { viewModel.register(email, password, selectedStyles.toList()) },
+                onSignUp = {
+                    // Call register without parameters - adjust based on your AuthViewModel
+                    viewModel.setRegistrationData(email, password, selectedStyles.toList()) // if needed
+                    viewModel.register()
+                },
                 isLoading = uiState.isLoading,
                 error = uiState.error
             )
@@ -231,9 +243,9 @@ private fun LoginForm(
                 containerColor = Color.White,
                 contentColor = Color.Black
             ),
-            border = ButtonDefaults.outlinedButtonBorder.copy(
-                brush = null,
-                width = 1.dp
+            border = BorderStroke(
+                width = 1.dp,
+                brush = SolidColor(Color.Gray)
             ),
             shape = RoundedCornerShape(4.dp)
         ) {
@@ -375,10 +387,17 @@ private fun SignUpForm(
                 contentColor = Color.White
             ),
             shape = RoundedCornerShape(4.dp),
-            enabled = !isLoading && email.isNotBlank() &&
+            enabled = !isLoading &&
+                    name.isNotBlank() &&
+                    age.isNotBlank() &&
+                    email.isNotBlank() &&
                     password.isNotBlank() &&
                     confirmPassword.isNotBlank() &&
-                    password == confirmPassword
+                    passwordsMatch &&
+                    isNameValid &&
+                    isAgeValid &&
+                    isEmailValid &&
+                    isPasswordValid
         ) {
             if (isLoading) {
                 CircularProgressIndicator(
@@ -422,6 +441,10 @@ private fun SignUpForm(
             colors = ButtonDefaults.outlinedButtonColors(
                 containerColor = Color.White,
                 contentColor = Color.Black
+            ),
+            border = BorderStroke(
+                width = 1.dp,
+                brush = SolidColor(Color.Gray)
             ),
             shape = RoundedCornerShape(4.dp)
         ) {

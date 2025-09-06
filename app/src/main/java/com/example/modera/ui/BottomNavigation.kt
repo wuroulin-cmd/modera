@@ -20,7 +20,7 @@ sealed class BottomNavItem(
     val label: String
 ) {
     object Home : BottomNavItem("home", Icons.Default.Home, "Home")
-    object Categories : BottomNavItem("categories", Icons.Default.ViewList, "Categories")
+    object Categories : BottomNavItem("categories", Icons.Default.List, "Categories")
     object Cart : BottomNavItem("cart", Icons.Default.ShoppingCart, "Cart")
     object Profile : BottomNavItem("profile", Icons.Default.Person, "Profile")
 }

@@ -14,51 +14,28 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
 
 @HiltViewModel
-class ReviewViewModel @Inject constructor() : ViewModel() {
+class ReviewViewModel @Inject constructor(
+    // Add review use cases when implemented
+) : ViewModel() {
+
+    data class ReviewUiState(
+        val isLoading: Boolean = false,
+        val reviews: List<BodyTaggedReview> = emptyList(),
+        val filteredReviews: List<BodyTaggedReview> = emptyList(),
+        val filters: ReviewFilters = ReviewFilters(),
+        val error: String? = null
+    )
 
     private val _uiState = MutableStateFlow(ReviewUiState())
     val uiState: StateFlow<ReviewUiState> = _uiState.asStateFlow()
 
-    init {
-        loadSampleReviews()
-    }
-
-    private fun loadSampleReviews() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-
-            // Simulate network delay
-            kotlinx.coroutines.delay(1000)
-
-            _uiState.update {
-                it.copy(
-                    reviews = sampleReviews,
-                    filteredReviews = applyFilters(sampleReviews, it.filters),
-                    isLoading = false
-                )
-            }
-        }
-    }
-
-    fun updateFilters(filters: ReviewFilters) {
+    fun updateFilters(newFilters: ReviewFilters) {
         _uiState.update {
+            val filtered = applyFilters(_uiState.value.reviews, newFilters)
             it.copy(
-                filters = filters,
-                filteredReviews = applyFilters(it.reviews, filters)
+                filters = newFilters,
+                filteredReviews = filtered
             )
-        }
-    }
-
-    private fun applyFilters(reviews: List<BodyTaggedReview>, filters: ReviewFilters): List<BodyTaggedReview> {
-        return reviews.filter { review ->
-            (filters.rating == null || review.rating == filters.rating) &&
-                    (filters.height == null || review.height == filters.height) &&
-                    (filters.weight == null || review.weight == filters.weight) &&
-                    (filters.bodyShape == null || review.bodyShape == filters.bodyShape) &&
-                    (filters.size == null || review.purchasedSize == filters.size) &&
-                    (filters.fitRating == null || review.fitRating == filters.fitRating) &&
-                    (!filters.hasPhotos || review.photos.isNotEmpty()) &&
-                    (!filters.verifiedOnly || review.isVerifiedPurchase)
         }
     }
 
@@ -89,32 +66,16 @@ class ReviewViewModel @Inject constructor() : ViewModel() {
                 bodyShape != null || size != null || fitRating != null ||
                 hasPhotos || verifiedOnly
     }
+
+
+    private fun applyFilters(reviews: List<BodyTaggedReview>, filters: ReviewFilters): List<BodyTaggedReview> {
+        return reviews.filter { review ->
+            (filters.rating == null || review.rating >= filters.rating) &&
+                    (filters.height == null || review.height == filters.height) &&
+                    (filters.bodyShape == null || review.bodyShape == filters.bodyShape) &&
+                    (filters.fitRating == null || review.fitRating == filters.fitRating) &&
+                    (!filters.hasPhotos || review.photos.isNotEmpty()) &&
+                    (!filters.verifiedOnly || review.isVerifiedPurchase)
+        }
+    }
 }
-
-data class ReviewUiState(
-    val reviews: List<BodyTaggedReview> = emptyList(),
-    val filteredReviews: List<BodyTaggedReview> = emptyList(),
-    val filters: ReviewFilters = ReviewFilters(),
-    val isLoading: Boolean = false,
-    val error: String? = null
-)
-
-// Sample data in the same file for simplicity
-private val sampleReviews = listOf(
-    BodyTaggedReview(
-        id = "1", userName = "Sarah K.", rating = 5,
-        title = "Perfect fit!", comment = "This dress fits perfectly...",
-        height = "160 cm", weight = "50 kg", bodyShape = "Apple",
-        purchasedSize = "M", fitRating = FitRating.PERFECT_FIT,
-        isVerifiedPurchase = true, helpfulCount = 24, timestamp = "2 weeks ago",
-        tags = listOf("comfortable", "true-to-size")
-    ),
-    BodyTaggedReview(
-        id = "2", userName = "Emma L.", rating = 4,
-        title = "Great dress!", comment = "Beautiful dress but runs small...",
-        height = "165 cm", weight = "55 kg", bodyShape = "Hourglass",
-        purchasedSize = "M", fitRating = FitRating.SLIGHTLY_SMALL,
-        isVerifiedPurchase = true, helpfulCount = 18, timestamp = "1 week ago",
-        tags = listOf("size-up")
-    )
-)

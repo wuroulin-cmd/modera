@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
-package com.example.modera.ui.reviews
+package com.example.modera.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

@@ -1,4 +1,4 @@
-package com.example.modera
+package com.example.modera.di
 
 import com.example.modera.data.UserRepositoryImpl
 import com.example.modera.domain.AuthenticationUseCases
@@ -6,7 +6,6 @@ import com.example.modera.domain.ProfileUseCases
 import com.example.modera.domain.UserRepository
 import com.example.modera.domain.ValidationUseCases
 import com.example.modera.ui.NavigationManager
-import com.example.modera.ui.ReviewViewModel
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dagger.Binds
