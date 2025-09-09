@@ -1,11 +1,11 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
-package com.example.modera.ui
+package com.example.modera.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,28 +18,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.modera.ui.AuthViewModel
+import com.example.modera.ui.viewmodels.AuthViewModel
 
 @Composable
 fun LoginSignUpScreen(
     viewModel: AuthViewModel = viewModel(),
-    onNavigateToProfile: () -> Unit
+    onNavigateToProfile: () -> Unit,
+    onNavigateToLogin:()->Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    var isLoginMode by remember { mutableStateOf(true) }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
 
-    // Style preferences for sign up
-    var selectedStyles by remember { mutableStateOf(setOf<String>()) }
-    val styleOptions = listOf("Feminine", "Masculine", "Kids", "Casual", "Formal", "Unisex")
-
-    // Check if user is authenticated - adjust this based on your AuthViewModel's actual structure
-    LaunchedEffect(uiState) {
-        // Replace 'isAuthenticated' with the actual property name from your AuthViewModel
-        // Common alternatives: uiState.isLoggedIn, uiState.user != null, etc.
-        if (uiState.user != null) { // or whatever your auth check should be
+    // Check if user is authenticated
+    LaunchedEffect(uiState.isLoggedIn) {
+        if (uiState.isLoggedIn) {
             onNavigateToProfile()
         }
     }
@@ -72,72 +63,79 @@ fun LoginSignUpScreen(
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             TextButton(
-                onClick = { isLoginMode = true },
+                onClick = {
+                    if (!uiState.isLoginMode) viewModel.toggleMode()
+                },
                 modifier = Modifier.weight(1f)
             ) {
                 Text(
                     text = "Log In",
-                    color = if (isLoginMode) Color.Black else Color.Gray,
+                    color = if (uiState.isLoginMode) Color.Black else Color.Gray,
                     fontSize = 18.sp,
-                    fontWeight = if (isLoginMode) FontWeight.Bold else FontWeight.Normal
+                    fontWeight = if (uiState.isLoginMode) FontWeight.Bold else FontWeight.Normal
                 )
             }
 
             TextButton(
-                onClick = { isLoginMode = false },
+                onClick = {
+                    if (uiState.isLoginMode) viewModel.toggleMode()
+                },
                 modifier = Modifier.weight(1f)
             ) {
                 Text(
                     text = "Sign Up",
-                    color = if (!isLoginMode) Color.Black else Color.Gray,
+                    color = if (!uiState.isLoginMode) Color.Black else Color.Gray,
                     fontSize = 18.sp,
-                    fontWeight = if (!isLoginMode) FontWeight.Bold else FontWeight.Normal
+                    fontWeight = if (!uiState.isLoginMode) FontWeight.Bold else FontWeight.Normal
                 )
             }
         }
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        if (isLoginMode) {
+        if (uiState.isLoginMode) {
             // Login Form
             LoginForm(
-                email = email,
-                password = password,
-                onEmailChange = { email = it },
-                onPasswordChange = { password = it },
-                onLogin = {
-                    // Call login without parameters - adjust based on your AuthViewModel
-                    viewModel.setCredentials(email, password) // if you need to set them first
-                    viewModel.login()
-                },
+                email = uiState.email,
+                password = uiState.password,
+                onEmailChange = viewModel::updateEmail,
+                onPasswordChange = viewModel::updatePassword,
+                onLogin = viewModel::login,
                 isLoading = uiState.isLoading,
                 error = uiState.error
             )
         } else {
             // Sign Up Form
             SignUpForm(
-                email = email,
-                password = password,
-                confirmPassword = confirmPassword,
-                selectedStyles = selectedStyles,
-                styleOptions = styleOptions,
-                onEmailChange = { email = it },
-                onPasswordChange = { password = it },
-                onConfirmPasswordChange = { confirmPassword = it },
+                email = uiState.email,
+                password = uiState.password,
+                confirmPassword = uiState.confirmPassword,
+                name = uiState.name,
+                age = uiState.age,
+                selectedStyles = uiState.stylePreferences.toSet(),
+                styleOptions = listOf("Feminine", "Masculine", "Kids", "Casual", "Formal", "Unisex"),
+                onEmailChange = viewModel::updateEmail,
+                onPasswordChange = viewModel::updatePassword,
+                onConfirmPasswordChange = viewModel::updateConfirmPassword,
+                onNameChange = viewModel::updateName,
+                onAgeChange = viewModel::updateAge,
                 onStyleToggle = { style ->
-                    selectedStyles = if (selectedStyles.contains(style)) {
-                        selectedStyles - style
+                    val currentStyles = uiState.stylePreferences.toMutableList()
+                    if (currentStyles.contains(style)) {
+                        currentStyles.remove(style)
                     } else {
-                        selectedStyles + style
+                        currentStyles.add(style)
                     }
+                    viewModel.updateStylePreferences(currentStyles)
                 },
-                onSignUp = {
-                    // Call register without parameters - adjust based on your AuthViewModel
-                    viewModel.setRegistrationData(email, password, selectedStyles.toList()) // if needed
-                    viewModel.register()
-                },
+                onSignUp = viewModel::register,
                 isLoading = uiState.isLoading,
-                error = uiState.error
+                error = uiState.error,
+                isEmailValid = uiState.isEmailValid,
+                isPasswordValid = uiState.isPasswordValid,
+                isNameValid = uiState.isNameValid,
+                isAgeValid = uiState.isAgeValid,
+                passwordsMatch = uiState.passwordsMatch
             )
         }
     }
@@ -273,17 +271,56 @@ private fun SignUpForm(
     email: String,
     password: String,
     confirmPassword: String,
+    name: String,
+    age: String,
     selectedStyles: Set<String>,
     styleOptions: List<String>,
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onConfirmPasswordChange: (String) -> Unit,
+    onNameChange: (String) -> Unit,
+    onAgeChange: (String) -> Unit,
     onStyleToggle: (String) -> Unit,
     onSignUp: () -> Unit,
     isLoading: Boolean,
-    error: String?
+    error: String?,
+    isEmailValid: Boolean,
+    isPasswordValid: Boolean,
+    isNameValid: Boolean,
+    isAgeValid: Boolean,
+    passwordsMatch: Boolean
 ) {
     Column {
+        // Name Input
+        OutlinedTextField(
+            value = name,
+            onValueChange = onNameChange,
+            label = { Text("FULL NAME", fontSize = 12.sp, color = Color.Gray) },
+            modifier = Modifier.fillMaxWidth(),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Color.Black,
+                unfocusedBorderColor = Color.Gray
+            ),
+            isError = !isNameValid && name.isNotBlank()
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Age Input
+        OutlinedTextField(
+            value = age,
+            onValueChange = onAgeChange,
+            label = { Text("AGE", fontSize = 12.sp, color = Color.Gray) },
+            modifier = Modifier.fillMaxWidth(),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Color.Black,
+                unfocusedBorderColor = Color.Gray
+            ),
+            isError = !isAgeValid && age.isNotBlank()
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
         // Email Input
         OutlinedTextField(
             value = email,
@@ -293,7 +330,8 @@ private fun SignUpForm(
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Color.Black,
                 unfocusedBorderColor = Color.Gray
-            )
+            ),
+            isError = !isEmailValid && email.isNotBlank()
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -308,7 +346,8 @@ private fun SignUpForm(
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Color.Black,
                 unfocusedBorderColor = Color.Gray
-            )
+            ),
+            isError = !isPasswordValid && password.isNotBlank()
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -323,7 +362,8 @@ private fun SignUpForm(
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Color.Black,
                 unfocusedBorderColor = Color.Gray
-            )
+            ),
+            isError = !passwordsMatch && confirmPassword.isNotBlank()
         )
 
         Spacer(modifier = Modifier.height(24.dp))

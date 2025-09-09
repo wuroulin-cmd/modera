@@ -1,4 +1,4 @@
-package com.example.modera.ui
+package com.example.modera.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons

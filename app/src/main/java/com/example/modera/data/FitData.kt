@@ -42,21 +42,4 @@ data class SimilarUser(
     val review: String = ""
 )
 
-data class CommunityTryOn(
-    @DocumentId
-    val id: String = "",
-    val productId: String = "",
-    val userId: String = "",
-    val userName: String = "",
-    val height: String = "",
-    val weight: String = "",
-    val bodyShape: String = "",
-    val size: String = "",
-    val rating: Int = 0,
-    val comment: String = "",
-    val imageUrls: List<String> = emptyList(),
-    val likes: Int = 0,
-    val isVerified: Boolean = false,
-    @ServerTimestamp
-    val timestamp: Date? = null
-)
+

@@ -21,6 +21,14 @@ data class User(
     @ServerTimestamp
     val updatedAt: Date? = null
 )
+data class UserMeasurements(
+    val chest: Int = 0, // in cm
+    val waist: Int = 0,
+    val hips: Int = 0,
+    val shoulders: Int = 0,
+    val inseam: Int = 0,
+    val armLength: Int = 0
+)
 
 data class UserPreferences(
     val notificationsEnabled: Boolean = true,

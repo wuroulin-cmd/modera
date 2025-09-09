@@ -1,6 +1,5 @@
-package com.example.modera.ui
+package com.example.modera.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -10,12 +9,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WishlistScreen(
+fun HelpCenterScreen(
     onNavigateBack: () -> Unit
 ) {
     Scaffold(
@@ -23,7 +23,7 @@ fun WishlistScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Wishlist",
+                        text = "Help Center",
                         color = Color.Black,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
@@ -53,12 +53,12 @@ fun WishlistScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // TODO: Implement the UI to display wishlist items.
-            // You'll need to fetch data from a ViewModel and show it here.
+            // TODO: Implement the UI to display FAQs or contact information.
             Text(
-                text = "Your wishlist is currently empty.",
+                text = "Help Center content will be displayed here.",
                 fontSize = 16.sp,
-                color = Color.Gray
+                color = Color.Gray,
+                textAlign = TextAlign.Center
             )
         }
     }

@@ -12,9 +12,4 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 abstract class FitPreviewModule {
 
-    @Binds
-    @Singleton
-    abstract fun bindFitPreviewRepository(
-        fitPreviewRepositoryImpl: FitPreviewRepositoryImpl
-    ): FitPreviewRepository
 }

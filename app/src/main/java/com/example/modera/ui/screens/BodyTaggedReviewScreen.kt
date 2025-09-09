@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
-package com.example.modera.ui
+package com.example.modera.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,10 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -25,19 +23,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.modera.domain.BodyTaggedReview
 import com.example.modera.domain.ReviewFilters
 import com.example.modera.domain.getFitRatingText
 import com.example.modera.domain.getFitRatingColor
-import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.modera.ui.ReviewViewModel
+import com.example.modera.ui.viewmodels.ReviewViewModel
 
 @Composable
 fun BodyTaggedReviewScreen(
     productId: String,
     viewModel: ReviewViewModel = hiltViewModel(),
     onNavigateBack: () -> Unit,
-    onWriteReview: () -> Unit
+    onWriteReview: () -> Unit,
+    onReviewComplete: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var showFilters by remember { mutableStateOf(false) }
@@ -276,15 +275,9 @@ private fun BodyTaggedReviewCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.padding(bottom = 8.dp)
                 ) {
-                    review.height?.let { height ->
-                        BodyInfoChip(text = height)
-                    }
-                    review.weight?.let { weight ->
-                        BodyInfoChip(text = weight)
-                    }
-                    review.bodyShape?.let { bodyShape ->
-                        BodyInfoChip(text = bodyShape)
-                    }
+                    review.height?.let { height -> BodyInfoChip(text = height) }
+                    review.weight?.let { weight -> BodyInfoChip(text = weight) }
+                    review.bodyShape?.let { bodyShape -> BodyInfoChip(text = bodyShape) }
                 }
             }
 
@@ -351,6 +344,7 @@ private fun BodyTaggedReviewCard(
                 }
             }
 
+            // Photos (just placeholders for now)
             if (review.photos.isNotEmpty()) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -478,35 +472,38 @@ private fun ActiveFiltersRow(
                 color = Color.Gray
             )
 
-            // Show active filters
             if (filters.rating != null) {
-                FilterChip(text = "${filters.rating} stars", onClick = {
-                    onClearFilter(filters.copy(rating = null))
-                })
+                FilterChip(
+                    text = "${filters.rating} stars",
+                    onClick = { onClearFilter(filters.copy(rating = null)) }
+                )
             }
             if (filters.height != null) {
-                FilterChip(text = filters.height!!, onClick = {
-                    onClearFilter(filters.copy(height = null))
-                })
+                FilterChip(
+                    text = filters.height!!,
+                    onClick = { onClearFilter(filters.copy(height = null)) }
+                )
             }
             if (filters.bodyShape != null) {
-                FilterChip(text = filters.bodyShape!!, onClick = {
-                    onClearFilter(filters.copy(bodyShape = null))
-                })
+                FilterChip(
+                    text = filters.bodyShape!!,
+                    onClick = { onClearFilter(filters.copy(bodyShape = null)) }
+                )
             }
             if (filters.fitRating != null) {
-                FilterChip(text = getFitRatingText(filters.fitRating!!), onClick = {
-                    onClearFilter(filters.copy(fitRating = null))
-                })
+                FilterChip(
+                    text = getFitRatingText(filters.fitRating),
+                    onClick = { onClearFilter(filters.copy(fitRating = null)) }
+                )
             }
             if (filters.hasPhotos) {
-                FilterChip(text = "With photos", onClick = {
-                    onClearFilter(filters.copy(hasPhotos = false))
-                })
+                FilterChip(
+                    text = "With photos",
+                    onClick = { onClearFilter(filters.copy(hasPhotos = false)) }
+                )
             }
         }
 
-        // Clear all button
         TextButton(
             onClick = onClearAll,
             modifier = Modifier.padding(start = 8.dp)
@@ -568,7 +565,6 @@ private fun ReviewFilterDialog(
             Column(
                 modifier = Modifier.padding(24.dp)
             ) {
-                // Header
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -580,11 +576,7 @@ private fun ReviewFilterDialog(
                         fontWeight = FontWeight.Bold,
                         color = Color.Black
                     )
-
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(24.dp)
-                    ) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Close",
@@ -603,11 +595,7 @@ private fun ReviewFilterDialog(
                     color = Color.Black,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(bottom = 16.dp)
-                ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(1, 2, 3, 4, 5).forEach { rating ->
                         SimpleFilterChip(
                             selected = currentFilters.rating == rating,
@@ -621,6 +609,8 @@ private fun ReviewFilterDialog(
                     }
                 }
 
+                Spacer(modifier = Modifier.height(16.dp))
+
                 // Body Shape Filter
                 Text(
                     text = "Body Shape",
@@ -629,11 +619,7 @@ private fun ReviewFilterDialog(
                     color = Color.Black,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(bottom = 16.dp)
-                ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Apple", "Pear", "Hourglass", "Rectangle").forEach { shape ->
                         SimpleFilterChip(
                             selected = currentFilters.bodyShape == shape,
@@ -647,29 +633,22 @@ private fun ReviewFilterDialog(
                     }
                 }
 
+                Spacer(modifier = Modifier.height(16.dp))
+
                 // Additional Filters
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Only with photos",
-                            fontSize = 14.sp,
-                            color = Color.Black
-                        )
+                        Text("Only with photos", fontSize = 14.sp, color = Color.Black)
                         Switch(
                             checked = currentFilters.hasPhotos,
                             onCheckedChange = { currentFilters = currentFilters.copy(hasPhotos = it) }
                         )
                     }
-
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Verified only",
-                            fontSize = 14.sp,
-                            color = Color.Black
-                        )
+                        Text("Verified only", fontSize = 14.sp, color = Color.Black)
                         Switch(
                             checked = currentFilters.verifiedOnly,
                             onCheckedChange = { currentFilters = currentFilters.copy(verifiedOnly = it) }
@@ -709,7 +688,7 @@ private fun ReviewFilterDialog(
                             contentColor = Color.White
                         )
                     ) {
-                        Text("Apply Filters")
+                        Text("Apply")
                     }
                 }
             }
@@ -724,20 +703,20 @@ private fun SimpleFilterChip(
     text: String
 ) {
     Surface(
-        color = if (selected) Color.Black else Color.Transparent,
+        color = if (selected) Color.Black else Color(0xFFF5F5F5),
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier
             .clickable { onClick() }
             .border(
                 width = 1.dp,
-                color = if (selected) Color.Black else Color.Gray,
+                color = if (selected) Color.Black else Color.Gray.copy(alpha = 0.2f),
                 shape = RoundedCornerShape(16.dp)
             )
     ) {
         Text(
             text = text,
-            color = if (selected) Color.White else Color.Black,
             fontSize = 12.sp,
+            color = if (selected) Color.White else Color.Black,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
         )
     }
@@ -751,29 +730,26 @@ private fun EmptyReviewsState(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(32.dp),
+            .padding(vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = "⭐",
-            fontSize = 48.sp,
-            textAlign = TextAlign.Center
+        Icon(
+            imageVector = Icons.Default.Star,
+            contentDescription = null,
+            tint = Color.Gray.copy(alpha = 0.5f),
+            modifier = Modifier.size(64.dp)
         )
-
         Spacer(modifier = Modifier.height(16.dp))
-
         Text(
             text = if (hasFilters) "No reviews match your filters" else "No reviews yet",
             fontSize = 16.sp,
             fontWeight = FontWeight.Medium,
-            color = Color.Black,
-            textAlign = TextAlign.Center
+            color = Color.Black
         )
-
         if (hasFilters) {
             Spacer(modifier = Modifier.height(8.dp))
             TextButton(onClick = onClearFilters) {
-                Text("Clear filters")
+                Text("Clear filters", color = Color.Black)
             }
         }
     }

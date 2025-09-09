@@ -1,7 +1,10 @@
 package com.example.modera.di
 
+import com.example.modera.data.FitPreviewRepositoryImpl
 import com.example.modera.data.UserRepositoryImpl
 import com.example.modera.domain.AuthenticationUseCases
+import com.example.modera.domain.AuthenticationUseCasesImpl
+import com.example.modera.domain.FitPreviewRepository
 import com.example.modera.domain.ProfileUseCases
 import com.example.modera.domain.UserRepository
 import com.example.modera.domain.ValidationUseCases
@@ -15,6 +18,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
+// Binding repositories
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class RepositoryModule {
@@ -24,8 +28,15 @@ abstract class RepositoryModule {
     abstract fun bindUserRepository(
         userRepositoryImpl: UserRepositoryImpl
     ): UserRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindFitPreviewRepository(
+        fitPreviewRepositoryImpl: FitPreviewRepositoryImpl
+    ): FitPreviewRepository
 }
 
+// Providing use cases
 @Module
 @InstallIn(SingletonComponent::class)
 object UseCaseModule {
@@ -35,24 +46,22 @@ object UseCaseModule {
     fun provideAuthenticationUseCases(
         userRepository: UserRepository
     ): AuthenticationUseCases {
-        return AuthenticationUseCases(userRepository)
+        return AuthenticationUseCasesImpl(userRepository)
     }
 
     @Provides
     @Singleton
     fun provideProfileUseCases(
-        userRepository: UserRepository
-    ): ProfileUseCases {
-        return ProfileUseCases(userRepository)
-    }
+        userRepository: UserRepository,
+        fitPreviewRepository: FitPreviewRepository
+    ): ProfileUseCases = ProfileUseCases(userRepository, fitPreviewRepository)
 
     @Provides
     @Singleton
-    fun provideValidationUseCases(): ValidationUseCases {
-        return ValidationUseCases()
-    }
+    fun provideValidationUseCases(): ValidationUseCases = ValidationUseCases()
 }
 
+// Firebase dependencies
 @Module
 @InstallIn(SingletonComponent::class)
 object FirebaseModule {
@@ -66,12 +75,12 @@ object FirebaseModule {
     fun provideFirebaseFirestore(): FirebaseFirestore = FirebaseFirestore.getInstance()
 }
 
+// Navigation manager
 @Module
 @InstallIn(SingletonComponent::class)
 object NavigationModule {
+
     @Provides
     @Singleton
-    fun provideNavigationManager(): NavigationManager {
-        return NavigationManager()
-    }
+    fun provideNavigationManager(): NavigationManager = NavigationManager()
 }

@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
-package com.example.modera.ui
+package com.example.modera.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,19 +16,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.modera.ui.viewmodels.SettingsViewModel
 
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = viewModel(),
     onNavigateBack: () -> Unit,
-    onNavigateToLogin: () -> Unit
+    onNavigateToLogin: () -> Unit,
+    onNavigateToAuth: () -> Unit,
+    onNavigateToAccountDeletion:() -> Unit
 ) {
+    val uiState by viewModel.uiState.collectAsState()
     var showDeleteDialog by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
+
+    // Handle navigation based on state changes
+    LaunchedEffect(uiState.isLoggedOut, uiState.isAccountDeleted) {
+        if (uiState.isLoggedOut || uiState.isAccountDeleted) {
+            onNavigateToLogin()
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -71,6 +83,48 @@ fun SettingsScreen(
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
         )
 
+        // Error Message
+        uiState.error?.let { errorMessage ->
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color.Red.copy(alpha = 0.1f)
+                )
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Warning,
+                        contentDescription = "Error",
+                        tint = Color.Red,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = errorMessage,
+                        color = Color.Red,
+                        fontSize = 14.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(
+                        onClick = { viewModel.clearError() },
+                        modifier = Modifier.size(24.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Close",
+                            tint = Color.Red,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+        }
+
         // Settings Items
         Column(
             modifier = Modifier.padding(horizontal = 24.dp),
@@ -78,7 +132,7 @@ fun SettingsScreen(
         ) {
             SettingsItem(
                 title = "Account Information",
-                subtitle = "Account Information",
+                subtitle = uiState.user?.email ?: "Account Information",
                 onClick = { /* TODO: Navigate to account info */ }
             )
 
@@ -96,7 +150,7 @@ fun SettingsScreen(
 
             SettingsItem(
                 title = "Country",
-                subtitle = "Country",
+                subtitle = uiState.user?.country.takeIf { it?.isNotBlank() == true } ?: "Not set",
                 onClick = { /* TODO: Navigate to country settings */ }
             )
 
@@ -108,7 +162,7 @@ fun SettingsScreen(
 
             SettingsItem(
                 title = "Delete Account",
-                subtitle = "Delete Account",
+                subtitle = "This action cannot be undone",
                 onClick = { showDeleteDialog = true },
                 isDestructive = true
             )
@@ -116,16 +170,13 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        // Logout Buttons
+        // Logout Button
         Column(
             modifier = Modifier.padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Button(
-                onClick = {
-                    viewModel.logout()
-                    onNavigateToLogin()
-                },
+                onClick = { viewModel.logout() },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp),
@@ -133,38 +184,22 @@ fun SettingsScreen(
                     containerColor = Color.Black,
                     contentColor = Color.White
                 ),
-                shape = RoundedCornerShape(4.dp)
+                shape = RoundedCornerShape(4.dp),
+                enabled = !uiState.isLoading
             ) {
-                Text(
-                    text = "Log Out",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-
-            OutlinedButton(
-                onClick = {
-                    viewModel.logout()
-                    onNavigateToLogin()
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = Color.White,
-                    contentColor = Color.Black
-                ),
-                border = ButtonDefaults.outlinedButtonBorder.copy(
-                    brush = null,
-                    width = 1.dp
-                ),
-                shape = RoundedCornerShape(4.dp)
-            ) {
-                Text(
-                    text = "Log Out",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
-                )
+                if (uiState.isLoading && !showDeleteDialog) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = "Log Out",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
             }
         }
 
@@ -174,11 +209,11 @@ fun SettingsScreen(
     // Delete Account Dialog
     if (showDeleteDialog) {
         DeleteAccountDialog(
+            userName = uiState.user?.name ?: "",
+            isLoading = uiState.isLoading,
             onDismiss = { showDeleteDialog = false },
             onConfirm = {
-                showDeleteDialog = false
                 viewModel.deleteAccount()
-                onNavigateToLogin()
             }
         )
     }
@@ -210,7 +245,7 @@ private fun SettingsItem(
             Text(
                 text = subtitle,
                 fontSize = 14.sp,
-                color = Color.Gray,
+                color = if (isDestructive) Color.Red.copy(alpha = 0.7f) else Color.Gray,
                 modifier = Modifier.padding(top = 2.dp)
             )
 
@@ -227,10 +262,12 @@ private fun SettingsItem(
 
 @Composable
 private fun DeleteAccountDialog(
+    userName: String,
+    isLoading: Boolean,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(onDismissRequest = { if (!isLoading) onDismiss() }) {
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -257,15 +294,27 @@ private fun DeleteAccountDialog(
                     text = "Are you sure you want to delete your account and erase all related data?",
                     fontSize = 14.sp,
                     color = Color.Black,
-                    lineHeight = 20.sp
+                    lineHeight = 20.sp,
+                    textAlign = TextAlign.Center
                 )
+
+                if (userName.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Account: $userName",
+                        fontSize = 12.sp,
+                        color = Color.Gray,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
                     text = "This action cannot be reversed.",
                     fontSize = 12.sp,
-                    color = Color.Gray
+                    color = Color.Red,
+                    fontWeight = FontWeight.Medium
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -283,7 +332,8 @@ private fun DeleteAccountDialog(
                             containerColor = Color.White,
                             contentColor = Color.Gray
                         ),
-                        shape = RoundedCornerShape(4.dp)
+                        shape = RoundedCornerShape(4.dp),
+                        enabled = !isLoading
                     ) {
                         Text(
                             text = "Cancel",
@@ -300,13 +350,22 @@ private fun DeleteAccountDialog(
                             containerColor = Color.Red,
                             contentColor = Color.White
                         ),
-                        shape = RoundedCornerShape(4.dp)
+                        shape = RoundedCornerShape(4.dp),
+                        enabled = !isLoading
                     ) {
-                        Text(
-                            text = "Delete (85)",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium
-                        )
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(
+                                text = "Delete",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
                     }
                 }
             }

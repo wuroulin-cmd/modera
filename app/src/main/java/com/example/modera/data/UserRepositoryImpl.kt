@@ -6,6 +6,9 @@ import com.example.modera.domain.UserRepository
 import com.example.modera.domain.Constants
 import com.example.modera.domain.ValidationUseCases
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -32,14 +35,25 @@ class UserRepositoryImpl @Inject constructor(
             val firebaseUser = result.user ?: throw Exception("Login failed")
 
             // Get user data from Firestore
-            val userData = getUserById(firebaseUser.uid).getOrThrow()
+            val userData = try {
+                getUserById(firebaseUser.uid).getOrThrow()
+            } catch (e: Exception) {
+                val newUser = User(
+                    id = firebaseUser.uid,
+                    email = firebaseUser.email ?: "",
+                    name = firebaseUser.displayName ?: ""
+                )
+                createUser(newUser).getOrThrow()
+            }
 
-            // Save user session locally
             saveUserSession(userData)
-
             Result.success(userData)
+        } catch (e: FirebaseAuthInvalidUserException) {
+            Result.failure(Exception("User not found, Please Register!"))
+        } catch (e: FirebaseAuthInvalidCredentialsException) {
+            Result.failure(Exception("Email or Password Wrong!"))
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.failure(Exception(e.message ?: "Login Unsuccessful"))
         }
     }
 
@@ -64,8 +78,11 @@ class UserRepositoryImpl @Inject constructor(
             saveUserSession(createdUser)
 
             Result.success(createdUser)
+        }catch (e: FirebaseAuthUserCollisionException) {
+                Result.failure(Exception("This email already register!"))
+
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.failure(Exception(e.message ?: "Register Unsuccessful"))
         }
     }
 

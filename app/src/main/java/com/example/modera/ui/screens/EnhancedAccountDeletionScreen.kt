@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
-package com.example.modera.ui
+package com.example.modera.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -20,16 +20,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.modera.ui.viewmodels.AccountDeletionViewModel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.StateFlow
 
 enum class DeletionStep {
-    INITIAL_WARNING,
-    DATA_EXPORT,
-    CONFIRMATION,
-    COUNTDOWN,
-    PROCESSING,
-    COMPLETED
+    INITIAL_WARNING, DATA_EXPORT, CONFIRMATION, COUNTDOWN, PROCESSING, COMPLETED
 }
 
 data class UserDataSummary(
@@ -41,50 +36,31 @@ data class UserDataSummary(
     val photos: Int = 0
 )
 
-// Simple ViewModel interface - replace with your actual implementation
-interface AccountDeletionViewModel {
-    val uiState: StateFlow<AccountDeletionUiState>
-    fun deleteAccount()
-    fun exportUserData()
-}
-
-data class AccountDeletionUiState(
-    val isLoading: Boolean = false,
-    val error: String? = null
-)
-
 @Composable
-fun EnhancedAccountDeletionScreen(
+fun AccountDeletionScreen(
+    userId: String,
+    viewModel: AccountDeletionViewModel = viewModel(),
     onNavigateBack: () -> Unit,
     onAccountDeleted: () -> Unit
 ) {
-    // Remove ViewModel dependency for now - you can add it back with proper implementation
-    var currentStep by remember { mutableStateOf(DeletionStep.INITIAL_WARNING) }
+    val uiState by viewModel.uiState.collectAsState()
+    var step by remember { mutableStateOf(DeletionStep.INITIAL_WARNING) }
+    var countdown by remember { mutableStateOf(30) }
     var showExportDialog by remember { mutableStateOf(false) }
-    var countdownSeconds by remember { mutableStateOf(30) }
     var isExported by remember { mutableStateOf(false) }
 
     val scrollState = rememberScrollState()
 
-    // Sample user data
-    val userDataSummary = remember {
-        UserDataSummary(
-            orders = 12,
-            reviews = 8,
-            wishlistItems = 25,
-            addresses = 3,
-            paymentMethods = 2,
-            photos = 15
-        )
-    }
+    LaunchedEffect(Unit) { viewModel.loadUser(userId) }
 
-    LaunchedEffect(currentStep) {
-        if (currentStep == DeletionStep.COUNTDOWN && countdownSeconds > 0) {
+    LaunchedEffect(step, countdown) {
+        if (step == DeletionStep.COUNTDOWN && countdown > 0) {
             delay(1000)
-            countdownSeconds -= 1
-        } else if (currentStep == DeletionStep.COUNTDOWN && countdownSeconds == 0) {
-            currentStep = DeletionStep.PROCESSING
-            delay(3000) // Simulate processing time
+            countdown -= 1
+        } else if (step == DeletionStep.COUNTDOWN && countdown == 0) {
+            step = DeletionStep.PROCESSING
+            viewModel.deleteAccount(userId)
+            delay(2000)
             onAccountDeleted()
         }
     }
@@ -103,13 +79,12 @@ fun EnhancedAccountDeletionScreen(
         ) {
             IconButton(
                 onClick = onNavigateBack,
-                enabled = currentStep != DeletionStep.PROCESSING && currentStep != DeletionStep.COUNTDOWN
+                enabled = step != DeletionStep.PROCESSING && step != DeletionStep.COUNTDOWN
             ) {
                 Icon(
                     imageVector = Icons.Default.ArrowBack,
                     contentDescription = "Back",
-                    tint = if (currentStep != DeletionStep.PROCESSING && currentStep != DeletionStep.COUNTDOWN)
-                        Color.Black else Color.Gray
+                    tint = if (step != DeletionStep.PROCESSING && step != DeletionStep.COUNTDOWN) Color.Black else Color.Gray
                 )
             }
 
@@ -118,15 +93,12 @@ fun EnhancedAccountDeletionScreen(
             Text(
                 text = "MODERA",
                 fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.Black,
-                letterSpacing = 1.sp
+                fontWeight = FontWeight.Bold
             )
         }
 
-        // Progress Indicator
         LinearProgressIndicator(
-            progress = when (currentStep) {
+            progress = when (step) {
                 DeletionStep.INITIAL_WARNING -> 0.2f
                 DeletionStep.DATA_EXPORT -> 0.4f
                 DeletionStep.CONFIRMATION -> 0.6f
@@ -140,7 +112,6 @@ fun EnhancedAccountDeletionScreen(
             trackColor = Color.Gray.copy(alpha = 0.3f)
         )
 
-        // Content based on current step
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -148,70 +119,47 @@ fun EnhancedAccountDeletionScreen(
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            when (currentStep) {
-                DeletionStep.INITIAL_WARNING -> {
-                    InitialWarningStep(
-                        userDataSummary = userDataSummary,
-                        onContinue = { currentStep = DeletionStep.DATA_EXPORT },
-                        onCancel = onNavigateBack
-                    )
-                }
-
-                DeletionStep.DATA_EXPORT -> {
-                    DataExportStep(
-                        userDataSummary = userDataSummary,
-                        onExport = { showExportDialog = true },
-                        onSkipExport = {
-                            isExported = false
-                            currentStep = DeletionStep.CONFIRMATION
-                        },
-                        onContinue = {
-                            isExported = true
-                            currentStep = DeletionStep.CONFIRMATION
-                        },
-                        isExported = isExported
-                    )
-                }
-
-                DeletionStep.CONFIRMATION -> {
-                    ConfirmationStep(
-                        onConfirm = {
-                            countdownSeconds = 30
-                            currentStep = DeletionStep.COUNTDOWN
-                        },
-                        onCancel = onNavigateBack
-                    )
-                }
-
-                DeletionStep.COUNTDOWN -> {
-                    CountdownStep(
-                        secondsRemaining = countdownSeconds,
-                        onCancel = {
-                            currentStep = DeletionStep.INITIAL_WARNING
-                            countdownSeconds = 30
-                        }
-                    )
-                }
-
-                DeletionStep.PROCESSING -> {
-                    ProcessingStep()
-                }
-
-                DeletionStep.COMPLETED -> {
-                    // This won't be shown as user will be navigated away
-                }
+            when (step) {
+                DeletionStep.INITIAL_WARNING -> InitialWarningStep(
+                    userDataSummary = UserDataSummary(
+                        orders = 12,
+                        reviews = 5,
+                        wishlistItems = 20,
+                        addresses = 2,
+                        paymentMethods = 2,
+                        photos = 15
+                    ),
+                    onContinue = { step = DeletionStep.DATA_EXPORT },
+                    onCancel = onNavigateBack
+                )
+                DeletionStep.DATA_EXPORT -> DataExportStep(
+                    userDataSummary = UserDataSummary(),
+                    onExport = {
+                        viewModel.exportUserData(userId)
+                        showExportDialog = true
+                    },
+                    onSkipExport = { step = DeletionStep.CONFIRMATION },
+                    onContinue = { step = DeletionStep.CONFIRMATION },
+                    isExported = isExported
+                )
+                DeletionStep.CONFIRMATION -> ConfirmationStep(
+                    onConfirm = { step = DeletionStep.COUNTDOWN },
+                    onCancel = onNavigateBack
+                )
+                DeletionStep.COUNTDOWN -> CountdownStep(
+                    secondsRemaining = countdown,
+                    onCancel = { step = DeletionStep.INITIAL_WARNING; countdown = 30 }
+                )
+                DeletionStep.PROCESSING -> ProcessingStep()
+                else -> {}
             }
         }
     }
 
-    // Export Dialog
     if (showExportDialog) {
         DataExportDialog(
-            userDataSummary = userDataSummary,
-            onExportConfirm = {
-                showExportDialog = false
-                isExported = true
-            },
+            userDataSummary = UserDataSummary(),
+            onExportConfirm = { showExportDialog = false; isExported = true },
             onDismiss = { showExportDialog = false }
         )
     }

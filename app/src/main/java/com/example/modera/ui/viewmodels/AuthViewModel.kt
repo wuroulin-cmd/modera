@@ -1,4 +1,4 @@
-package com.example.modera.ui
+package com.example.modera.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -42,45 +42,6 @@ data class AuthUiState(
     // UI states
     val showPassword: Boolean = false,
     val showConfirmPassword: Boolean = false
-)
-
-// Profile Screen State with all features
-data class ProfileUiState(
-    val user: User = User(),
-    val isLoading: Boolean = false,
-    val error: String? = null,
-
-    // Order Status Counts
-    val orderCounts: OrderCounts = OrderCounts(),
-
-    // Profile sections
-    val showDeleteConfirmation: Boolean = false,
-    val isEditingProfile: Boolean = false
-)
-
-data class OrderCounts(
-    val toPay: Int = 0,
-    val toShip: Int = 0,
-    val toReceive: Int = 0,
-    val toRate: Int = 0
-)
-
-// Edit Profile State
-data class EditProfileUiState(
-    val name: String = "",
-    val age: String = "",
-    val height: String = "",
-    val weight: String = "",
-    val bodyShape: String = "",
-    val stylePreferences: List<String> = emptyList(),
-    val country: String = "",
-    val isLoading: Boolean = false,
-    val error: String? = null,
-    val successMessage: String? = null,
-    val isNameValid: Boolean = true,
-    val isAgeValid: Boolean = true,
-    val isHeightValid: Boolean = true,
-    val isWeightValid: Boolean = true
 )
 
 @HiltViewModel
@@ -201,8 +162,9 @@ class AuthViewModel @Inject constructor(
 
             val state = _uiState.value
 
-            // Create User object for registration
+            // Create User object for registration using your data.User class
             val newUser = User(
+                id = "", // Will be set by Firebase
                 name = state.name,
                 email = state.email,
                 age = state.age.toIntOrNull() ?: 0,
@@ -211,7 +173,9 @@ class AuthViewModel @Inject constructor(
                 weight = 0,
                 bodyShape = "",
                 country = "",
-                profileImageUrl = ""
+                profileImageUrl = "",
+                createdAt = null, // Will be set by Firebase ServerTimestamp
+                updatedAt = null  // Will be set by Firebase ServerTimestamp
             )
 
             authUseCases.register(

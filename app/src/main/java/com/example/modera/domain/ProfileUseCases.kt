@@ -1,10 +1,17 @@
 package com.example.modera.domain
 
+import com.example.modera.data.User
+import com.example.modera.data.UserPreferences
 import javax.inject.Inject
+import com.example.modera.data.Product
 
 class ProfileUseCases @Inject constructor(
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val fitPreviewRepository: FitPreviewRepository
 ) {
+    suspend fun getProductDetails(productId: String): Result<Product> {
+        return fitPreviewRepository.getProductDetails(productId)
+    }
 
     // Get user profile
     suspend fun getUserProfile(userId: String): Result<User> {
